@@ -1,0 +1,17 @@
+# Build output
+bin/
+obj/
+*.zip
+
+# IDE
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+# Local notes and assistant files (not part of the plugin)
+CLAUDE.md
+.claude/
+contexto_proyecto.txt
+estado_fase1*.txt

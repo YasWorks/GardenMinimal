@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Dalamud.NET.Sdk/15.0.0">
+  <PropertyGroup>
+    <Version>1.0.0.0</Version>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Manifest fields (see https://github.com/goatcorp/DalamudPackager/blob/827d88dc/DalamudPackager/DalamudPackager.cs#L420) -->
+    <Author>YasWorks</Author>
+    <Name>GardenMinimal</Name>
+    <Punchline>Track, tend, plant and fertilize your garden patches from one minimal window.</Punchline>
+    <Description>A minimal window for your Free Company and private house Deluxe Garden Patches.
+- See every plant's stage, thirst and time left before it wilts, also when you are away.
+- Tend or fertilize a patch with one click: it walks there (vnavmesh), leaves the house or teleports to the estate if needed.
+- Plant the same seed, A/B crossbreeding pairs or your own presets, picked by the seed you want to obtain.
+- Small always-on overlay and optional chat reminders before plants wilt.
+- Restock seeds, soil and fish meal from your retainers (needs Allagan Tools).
+Requires vnavmesh for walking. Allagan Tools is optional.</Description>
+    <RepoUrl>https://github.com/YasWorks/GardenMinimal</RepoUrl>
+    <Tags>garden;gardening;housing;crossbreeding;automation</Tags>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Cross recipes (MIT, see THIRD_PARTY_NOTICES.md), read by Models/CrossbreedData.cs -->
+    <EmbeddedResource Include="Data\crossbreeding.json" LogicalName="GardenMinimal.crossbreeding.json" />
+    <!-- Dalamud shows images/icon.png next to the plugin dll as its icon -->
+    <Content Include="images\icon.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,25 @@
+[
+  {
+    "Author": "YasWorks",
+    "Name": "GardenMinimal",
+    "InternalName": "GardenMinimal",
+    "AssemblyVersion": "1.0.0.0",
+    "TestingAssemblyVersion": "1.0.0.0",
+    "Punchline": "Track, tend, plant and fertilize your garden patches from one minimal window.",
+    "Description": "A minimal window for your Free Company and private house Deluxe Garden Patches.\n- See every plant's stage, thirst and time left before it wilts, also when you are away.\n- Tend or fertilize a patch with one click: it walks there (vnavmesh), leaves the house or teleports to the estate if needed.\n- Plant the same seed, A/B crossbreeding pairs or your own presets, picked by the seed you want to obtain.\n- Small always-on overlay and optional chat reminders before plants wilt.\n- Restock seeds, soil and fish meal from your retainers (needs Allagan Tools).\nRequires vnavmesh for walking. Allagan Tools is optional.",
+    "ApplicableVersion": "any",
+    "RepoUrl": "https://github.com/YasWorks/GardenMinimal",
+    "Tags": [ "garden", "gardening", "housing", "crossbreeding", "automation" ],
+    "DalamudApiLevel": 15,
+    "TestingDalamudApiLevel": 15,
+    "LoadPriority": 0,
+    "IsHide": false,
+    "IsTestingExclusive": false,
+    "AcceptsFeedback": false,
+    "IconUrl": "https://raw.githubusercontent.com/YasWorks/GardenMinimal/main/images/icon.png",
+    "DownloadLinkInstall": "https://github.com/YasWorks/GardenMinimal/releases/latest/download/latest.zip",
+    "DownloadLinkUpdate": "https://github.com/YasWorks/GardenMinimal/releases/latest/download/latest.zip",
+    "DownloadLinkTesting": "https://github.com/YasWorks/GardenMinimal/releases/latest/download/latest.zip",
+    "LastUpdate": 0
+  }
+]
