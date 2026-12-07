@@ -8,11 +8,13 @@ A [Dalamud](https://github.com/goatcorp/Dalamud) plugin for FINAL FANTASY XIV th
 ## Features
 - **Every patch at a glance:** the Free Company and private house patches, with each plant's stage, thirst, time left
   before it wilts and when it can be fertilized again. The last known state is kept while you are away.
-- **One-click care:** tend or fertilize a whole patch. The plugin walks there with vnavmesh, leaves the house or
+- **One-click care:** tend, fertilize or harvest a whole patch (crossbred seeds included). The plugin walks there
+  with vnavmesh, leaves the house or
   teleports to the estate first when needed.
 - **Planting:** the same seed everywhere, A/B pairs for crossbreeding, or your own presets of 8 beds, picked by the seed
   you want to obtain. Beds are planted in the order that gives the most crosses. Replacing crops always asks first.
-- **Overlay:** a small always-on line per watched patch, with quick tend and fertilize buttons.
+- **Overlay:** a small always-on line per watched patch, with quick tend, fertilize and harvest buttons.
+- **Harvest while tending** (optional): the drop also picks the ready plants.
 - **Chat reminders** before a plant wilts and when a plant is ready.
 - **Restock from retainers:** missing seeds, soil and fish meal are withdrawn at a Summoning Bell (needs Allagan Tools).
 
@@ -42,7 +44,7 @@ It never removes a crop unless you ask for it with Shift/Ctrl+click or confirm a
 
 ## Status
 Tested on the English client with Deluxe Garden Patches. Other client languages read the game's own texts and should
-work, but they are not tested yet. Harvesting is not automated yet.
+work, but they are not tested yet.
 
 ## Disclaimer
 Third-party tools are against the FINAL FANTASY XIV Terms of Service, and this plugin automates game actions.
