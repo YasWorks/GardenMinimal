@@ -7,8 +7,8 @@ using GardenMinimal.Models;
 namespace GardenMinimal.Services;
 
 /// <summary>
-/// The real game: scanned and saved patches, and the automation that walks, tends, plants, removes, fertilizes and
-/// restocks. Every action on a patch first checks that the patch is loaded; from inside the same estate's house, it
+/// The real game: scanned and saved patches, and the automation that walks, tends, plants, removes, fertilizes,
+/// harvests and restocks. Every action on a patch first checks that the patch is loaded; from inside the same estate's house, it
 /// leaves the house first and then runs the action outside.
 /// </summary>
 public sealed class RealGardenService : IGardenService
@@ -62,6 +62,9 @@ public sealed class RealGardenService : IGardenService
 
     public string Fertilize(GardenPatchModel patch)
         => WithPatch(patch, "fertilizing the patch", target => automation.StartFertilize(target));
+
+    public string Harvest(GardenPatchModel patch)
+        => WithPatch(patch, "harvesting the patch", target => automation.StartHarvest(target));
 
     public string RemoveCrops(GardenPatchModel patch, IReadOnlyList<int> slots)
         => WithPatch(patch, "removing the crops", target => automation.StartRemove(target, slots));
@@ -130,6 +133,7 @@ public sealed class RealGardenService : IGardenService
             BedAction.Plant => "Planting...",
             BedAction.Remove => "Removing...",
             BedAction.Fertilize => "Fertilizing...",
+            BedAction.Harvest => "Harvesting...",
             _ => "Tending..."
         };
     }

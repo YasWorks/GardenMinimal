@@ -21,7 +21,8 @@ public enum BedAction
     Tend,
     Plant,
     Remove,
-    Fertilize
+    Fertilize,
+    Harvest
 }
 
 /// <summary>
@@ -49,6 +50,9 @@ public readonly record struct BedTask(int Slot, BedAction Action, uint SoilItemI
 ///     callback (0, entry index, 0). The automation opens that context menu with AgentInventoryContext.OpenForItemSlot
 ///     (memory bag and slot, owner = the open inventory window). The bed data shows no trace
 ///     of fertilizing, so success is the fertilizer count in the bags going down by one.
+///   - Harvesting: a ready bed's menu is "Harvest Crop", "Quit". Choosing it opens a HousingHarvest window naming the
+///     crop and its amount ([3], [4]); its callback (0) takes it. When the bed crossbred, a second HousingHarvest
+///     follows with the new seeds, taken the same way. The bed then no longer holds a ready plant.
 ///
 /// Safety rules built in:
 ///   - It only acts on patches the tracker reports as live (your own estate), and only on the known bed objects.
@@ -114,6 +118,9 @@ public sealed unsafe class GardenAutomation : IDisposable
         WaitFertilizerMenu,
         ChooseFertilize,
         WaitFertilized,
+        WaitHarvestWindow,
+        AcceptHarvest,
+        WaitHarvested,
         LeaveWalk,
         LeaveInteract,
         LeaveWaitQuestion,
@@ -218,7 +225,7 @@ public sealed unsafe class GardenAutomation : IDisposable
 
     /// <summary>True while the beds of the patch at this position are being worked on (not while walking).</summary>
     public bool IsTendingAt(Vector3 position)
-        => step is >= Step.Target and <= Step.WaitFertilized && !moveOnly && Vector3.Distance(current.Position, position) < 0.3f;
+        => step is >= Step.Target and <= Step.WaitHarvested && !moveOnly && Vector3.Distance(current.Position, position) < 0.3f;
 
     /// <summary>True while leaving the house or teleporting on the way to the patch at this position.</summary>
     public bool IsPreparingFor(Vector3 position)
@@ -261,7 +268,7 @@ public sealed unsafe class GardenAutomation : IDisposable
         if (!clientState.IsLoggedIn)
             return "Not logged in.";
 
-        var targets = patches.Where(p => TendableSlots(p).Count > 0)
+        var targets = patches.Where(p => TendableSlots(p).Count > 0 || (configuration.HarvestWhenTending && HarvestableSlots(p).Count > 0))
             .OrderBy(p => DistanceTo(p.Position))
             .ToList();
         if (targets.Count == 0)
@@ -598,6 +605,28 @@ public sealed unsafe class GardenAutomation : IDisposable
         log.Information($"[Auto] Starting: fertilizing {tasks.Count} plant(s) with {configuration.Fertilizer}" +
                         (tasks.Count < due.Count ? $" (only {have} in the bags, {due.Count} were due)." : "."));
         return BeginNextPatch() ? "Fertilizing started." : Status;
+    }
+
+    /// <summary>Harvests every ready plant of one patch. Growing plants and empty beds are left alone.</summary>
+    /// <returns>A short result message for the window or the chat.</returns>
+    public string StartHarvest(GardenObjectInfo patch)
+    {
+        if (IsRunning)
+            return "Already running. Use /garden stop first.";
+
+        if (!clientState.IsLoggedIn)
+            return "Not logged in.";
+
+        var ready = HarvestableSlots(patch);
+        if (ready.Count == 0)
+            return "No plant is ready to harvest in this patch.";
+
+        var tasks = ready.Select(s => new BedTask(s, BedAction.Harvest)).ToList();
+        pending.Clear();
+        pending.Enqueue(new PatchJob { Patch = patch, Tasks = tasks });
+        BeginRun(BedAction.Harvest, allowMove: true);
+        log.Information($"[Auto] Starting: harvesting bed(s) {string.Join(", ", ready.Select(s => s + 1))}.");
+        return BeginNextPatch() ? "Harvesting started." : Status;
     }
 
     /// <summary>
@@ -962,8 +991,69 @@ public sealed unsafe class GardenAutomation : IDisposable
 
                 break;
             }
+
+            case Step.WaitHarvestWindow:
+                if (GetVisibleAddon("HousingHarvest") != null)
+                    SetStep(Step.AcceptHarvest, Delay(), TimeSpan.Zero);
+                else if (now > deadline)
+                    Abort("the harvest window did not open (are your bags full?)");
+                break;
+
+            case Step.AcceptHarvest:
+            {
+                var window = GetVisibleAddon("HousingHarvest");
+                if (window == null)
+                {
+                    // Closed by the player or another plugin: the result check below decides
+                    SetStep(Step.WaitHarvested, TimeSpan.Zero, ResultTimeout);
+                    break;
+                }
+
+                if (++harvestWindows > MaxHarvestWindows)
+                {
+                    Abort("too many harvest windows in a row; check the bed in game");
+                    break;
+                }
+
+                var crop = ReadAddonString(window, 3) ?? "?";
+                var amount = ReadAddonString(window, 4) ?? "?";
+                Fire(window, true, Int(0));
+                log.Information($"[Auto] Bed {task.Slot + 1}: took {amount}x {crop}.");
+
+                // A crossbred bed shows a second window with the new seeds right after the first one closes
+                SetStep(Step.WaitHarvested, TimeSpan.FromMilliseconds(500), ResultTimeout);
+                break;
+            }
+
+            case Step.WaitHarvested:
+            {
+                if (GetVisibleAddon("HousingHarvest") != null)
+                {
+                    SetStep(Step.AcceptHarvest, Delay(), TimeSpan.Zero);
+                    break;
+                }
+
+                if (!IsSlotReady(current, task.Slot))
+                {
+                    done++;
+                    log.Information($"[Auto] Bed {task.Slot + 1}: harvested (verified in the data).");
+                    NextTask();
+                }
+                else if (now > deadline)
+                {
+                    // Nothing was destroyed, so the run goes on with the next bed
+                    log.Warning($"[Auto] Bed {task.Slot + 1}: still shows a ready plant after harvesting; check it in game.");
+                    NextTask();
+                }
+
+                break;
+            }
         }
     }
+
+    // Harvest windows answered for the current bed: one for the crop, a second one when it crossbred
+    private int harvestWindows;
+    private const int MaxHarvestWindows = 4;
 
     private int fertilizerBefore;
 
@@ -1268,6 +1358,10 @@ public sealed unsafe class GardenAutomation : IDisposable
             case BedAction.Plant:
                 SetStep(Step.WaitGardening, TimeSpan.FromMilliseconds(300), WindowTimeout);
                 break;
+            case BedAction.Harvest:
+                harvestWindows = 0;
+                SetStep(Step.WaitHarvestWindow, TimeSpan.FromMilliseconds(300), WindowTimeout);
+                break;
             default:
                 SetStep(Step.WaitYesno, TimeSpan.FromMilliseconds(300), WindowTimeout);
                 break;
@@ -1415,6 +1509,7 @@ public sealed unsafe class GardenAutomation : IDisposable
         BedAction.Plant => configuration.PlantMenuLabel,
         BedAction.Remove => configuration.RemoveMenuLabel,
         BedAction.Fertilize => configuration.FertilizeMenuLabel,
+        BedAction.Harvest => configuration.HarvestMenuLabel,
         _ => configuration.TendMenuLabel
     };
 
@@ -1447,6 +1542,9 @@ public sealed unsafe class GardenAutomation : IDisposable
 
                 reason = "it was fertilized less than an hour ago";
                 return CanFertilizeNow(current.Position, bed.Slot);
+            case BedAction.Harvest:
+                reason = planted ? "it is not ready yet" : "it is empty";
+                return planted && value.Value2 >= PlantSlotReader.ReadyStage;
             default:
                 reason = planted ? "it is ready to harvest" : "it is empty";
                 return planted && value.Value2 < PlantSlotReader.ReadyStage;
@@ -1459,7 +1557,8 @@ public sealed unsafe class GardenAutomation : IDisposable
         {
             job = pending.Dequeue();
             current = job.Patch;
-            if (job.Tasks == null && TendableSlots(current).Count == 0)
+            if (job.Tasks == null && TendableSlots(current).Count == 0
+                && !(configuration.HarvestWhenTending && HarvestableSlots(current).Count > 0))
                 continue;
 
             if (DistanceTo(current.Position) > InteractRange)
@@ -1491,6 +1590,7 @@ public sealed unsafe class GardenAutomation : IDisposable
             BedAction.Plant => "planting finished",
             BedAction.Remove => "removing finished",
             BedAction.Fertilize => "fertilizing finished",
+            BedAction.Harvest => "harvesting finished",
             _ => "all reachable patches are watered"
         });
         return false;
@@ -1521,6 +1621,13 @@ public sealed unsafe class GardenAutomation : IDisposable
         if (fertilize && available == 0 && tasks.Count(t => t.Action == BedAction.Fertilize) < tasks.Count(t => t.Action == BedAction.Tend))
             log.Information($"[Auto] Fertilizing only the plants that are due and while {configuration.Fertilizer} lasts.");
 
+        // Ready plants are harvested at the end, so a full bag never blocks the tending
+        if (configuration.HarvestWhenTending)
+        {
+            foreach (var slot in HarvestableSlots(current))
+                tasks.Add(new BedTask(slot, BedAction.Harvest));
+        }
+
         return tasks;
     }
 
@@ -1545,6 +1652,7 @@ public sealed unsafe class GardenAutomation : IDisposable
             BedAction.Plant => "Planting.",
             BedAction.Remove => "Removing.",
             BedAction.Fertilize => "Fertilizing.",
+            BedAction.Harvest => "Harvesting.",
             _ => "Watering."
         };
         NextTask();
@@ -1644,6 +1752,27 @@ public sealed unsafe class GardenAutomation : IDisposable
         }
 
         return slots;
+    }
+
+    /// <summary>Slots with a plant that is ready to harvest.</summary>
+    private List<int> HarvestableSlots(GardenObjectInfo patch)
+    {
+        var slots = new List<int>();
+        for (var i = 0; i < PlantsPerPatch; i++)
+        {
+            if (IsSlotReady(patch, i))
+                slots.Add(i);
+        }
+
+        return slots;
+    }
+
+    private bool IsSlotReady(GardenObjectInfo patch, int slot)
+    {
+        var values = scanner.ReadSlotValues(patch.FurnitureIndex);
+        return values != null && slot < values.Length
+               && (values[slot].Value1 != 0 || values[slot].Value2 != 0)
+               && values[slot].Value2 >= PlantSlotReader.ReadyStage;
     }
 
     private bool IsSlotEmpty(GardenObjectInfo patch, int slot)

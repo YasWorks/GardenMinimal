@@ -139,6 +139,14 @@ public class Configuration : IPluginConfiguration
     /// <summary>Also fertilize every growing plant while tending, when its hour has passed and fertilizer is in the bags.</summary>
     public bool FertilizeWhenTending { get; set; } = false;
 
+    // ---- Harvesting ----
+
+    /// <summary>Exact text of the menu entry of a ready bed that harvests it.</summary>
+    public string HarvestMenuLabel { get; set; } = "Harvest Crop";
+
+    /// <summary>Also harvest the ready plants of a patch while tending it (after the growing ones are tended).</summary>
+    public bool HarvestWhenTending { get; set; } = false;
+
     /// <summary>
     /// Same-seed presets saved before each type had its own layout kept their beds in <see cref="PlantingPreset.Beds"/>.
     /// They are copied to <see cref="PlantingPreset.SameSeedBeds"/> once, so nothing looks empty after the update.

@@ -31,6 +31,7 @@ public sealed class GardenServiceRouter : IGardenService
     public string NavigateTo(GardenPatchModel patch) => Active.NavigateTo(patch);
     public string TendAll(GardenPatchModel patch) => Active.TendAll(patch);
     public string Fertilize(GardenPatchModel patch) => Active.Fertilize(patch);
+    public string Harvest(GardenPatchModel patch) => Active.Harvest(patch);
     public string TendAllPatches(IReadOnlyList<GardenPatchModel> patches) => Active.TendAllPatches(patches);
     public bool IsTending(GardenPatchModel patch) => Active.IsTending(patch);
     public string? ActivityLabel(GardenPatchModel patch) => Active.ActivityLabel(patch);

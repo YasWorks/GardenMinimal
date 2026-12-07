@@ -306,7 +306,7 @@ public class MainWindow : Window, IDisposable
             ImGui.TextColored(ThemeManager.Healthy, activity);
         }
 
-        // Second line: details on the left, the five icons on the right (remove all, watch, fertilize, tend, fold)
+        // Second line: details on the left, the six icons on the right (remove all, watch, fertilize, harvest, tend, fold)
         var status = PatchStatus.Of(patch);
         var now = DateTime.UtcNow;
         var tendedText = status.OldestTendUtc == null ? string.Empty : $" · tended {PatchStatus.FormatAge(now - status.OldestTendUtc.Value)}";
@@ -316,7 +316,7 @@ public class MainWindow : Window, IDisposable
             : string.Empty;
         var details = $"{LocationLabel(patch.LocationType)} · {PatchSourceLabel(patch)}{tendedText}{wiltText}{fertilizeText}";
 
-        var iconsWidth = IconRowWidth(5);
+        var iconsWidth = IconRowWidth(6);
         ImGui.AlignTextToFramePadding();
         var room = ImGui.GetWindowContentRegionMax().X - ImGui.GetCursorPosX() - iconsWidth - (8f * scale);
         var shown = FitText(details, room);
@@ -332,6 +332,9 @@ public class MainWindow : Window, IDisposable
 
         ImGui.SameLine(0, IconGap());
         DrawFertilizeButton(patch);
+
+        ImGui.SameLine(0, IconGap());
+        DrawHarvestButton(patch, status);
 
         ImGui.SameLine(0, IconGap());
         // A toggle: blue while this patch is part of the run (walking, tending or queued), and clicking it then stops.
@@ -431,6 +434,35 @@ public class MainWindow : Window, IDisposable
             else
             {
                 statusMessage = gardenService.Fertilize(patch);
+            }
+        }
+
+        ImGui.EndDisabled();
+    }
+
+    /// <summary>
+    /// Basket icon: harvests every ready plant of the patch. Cyan like the ready plants, dim while none is ready, and
+    /// active while this patch is being harvested; a second click then stops.
+    /// </summary>
+    private void DrawHarvestButton(GardenPatchModel patch, PatchStatus status)
+    {
+        var harvesting = gardenService.ActivityLabel(patch) == "Harvesting...";
+        var tooltip = harvesting ? "Stop"
+            : status.Ready > 0 ? $"Harvest the {status.Ready} ready plant(s) of this patch"
+            : "Nothing is ready to harvest";
+
+        ImGui.BeginDisabled((gardenService.IsAutomationRunning && !harvesting) || (status.Ready == 0 && !harvesting));
+        if (IconButton("Harvest", FontAwesomeIcon.ShoppingBasket, status.Ready > 0 || harvesting ? ThemeManager.Ready : ThemeManager.Empty,
+                tooltip, harvesting, ThemeManager.Ready))
+        {
+            if (harvesting)
+            {
+                gardenService.StopAutomation();
+                statusMessage = "Stopped.";
+            }
+            else
+            {
+                statusMessage = gardenService.Harvest(patch);
             }
         }
 
@@ -1272,9 +1304,13 @@ public class MainWindow : Window, IDisposable
                 v => configuration.FertilizeWhenTending = v,
                 "Every tend (the blue drop) also fertilizes each growing plant whose hour has passed, while fertilizer lasts.");
 
+            SettingCheckbox("Also harvest when tending", configuration.HarvestWhenTending,
+                v => configuration.HarvestWhenTending = v,
+                "Every tend (the blue drop) also harvests the ready plants of the patch, after the growing ones are tended.");
+
             ImGui.PushStyleColor(ImGuiCol.Text, ThemeManager.TextMuted);
             ImGui.TextWrapped(
-                "Fishmeal shortens the time left to harvest by about 1% each time, so earlier uses help more " +
+                "Fish Meal shortens the time left to harvest by about 1% each time, so earlier uses help more " +
                 "(a 5-day plant saves about 1h 11m on the first use and about 11h after 10 hourly uses). " +
                 "A plant takes fertilizer once per Earth hour, with no limit on the number of uses. " +
                 "The plugin can only count its own fertilizing; fertilizing by hand leaves no trace it can read. " +

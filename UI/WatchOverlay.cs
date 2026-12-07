@@ -193,8 +193,8 @@ public sealed class WatchOverlay : Window, IDisposable
     }
 
     /// <summary>
-    /// Small water and fertilize buttons. They go to the patch when needed (leaving the house or teleporting), and act
-    /// like the card's drop and seedling: active while working on this patch, a second click stops.
+    /// Small water, fertilize and harvest buttons. They go to the patch when needed (leaving the house or teleporting),
+    /// and act like the card's icons: active while working on this patch, a second click stops.
     /// </summary>
     private void DrawButtons(GardenPatchModel patch, PatchStatus status)
     {
@@ -224,6 +224,17 @@ public sealed class WatchOverlay : Window, IDisposable
             : "Nothing to fertilize";
         if (GardenWidgets.IconButton("Fertilize", FontAwesomeIcon.Seedling, ThemeManager.Fertilizer, fertilizeTip, fertilizing, ThemeManager.Fertilizer))
             report(fertilizing ? StopAll() : gardenService.Fertilize(patch));
+
+        ImGui.EndDisabled();
+
+        ImGui.SameLine(0, 2f * scale);
+        var harvesting = activity == "Harvesting...";
+        ImGui.BeginDisabled((running && !harvesting) || (status.Ready == 0 && !harvesting));
+        var harvestTip = harvesting ? "Stop"
+            : status.Ready > 0 ? $"Go and harvest this patch ({status.Ready} plant(s) ready)"
+            : "Nothing is ready to harvest";
+        if (GardenWidgets.IconButton("Harvest", FontAwesomeIcon.ShoppingBasket, ThemeManager.Ready, harvestTip, harvesting, ThemeManager.Ready))
+            report(harvesting ? StopAll() : gardenService.Harvest(patch));
 
         ImGui.EndDisabled();
     }

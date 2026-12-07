@@ -61,6 +61,7 @@ public sealed class MockGardenService : IGardenService
     public string? ActivityLabel(GardenPatchModel patch) => null;
     public bool IsWatering(GardenPatchModel patch) => false;
     public string Fertilize(GardenPatchModel patch) => "Simulated: fertilizing is not simulated.";
+    public string Harvest(GardenPatchModel patch) => "Simulated: harvesting is not simulated.";
     public string Restock(IReadOnlyDictionary<uint, int> missing) => "Simulated: restocking is not simulated.";
 
     public string TendAll(GardenPatchModel patch)

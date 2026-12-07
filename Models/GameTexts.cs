@@ -10,7 +10,8 @@ namespace GardenMinimal.Models;
 /// The texts the automation matches, read from the game data in the client's language, so every client language works
 /// without configuration. Rows found with "/garden findtexts" on the English client (sheet # row, column):
 ///   custom/001/CmnDefHousingGardeningPlant_00151  #2 "Plant Seeds", #3 "Fertilize Crop", #4 "Tend Crop",
-///                                                 #5 "Remove Crop", #11 "Are you certain you wish to remove this crop?" (col 1)
+///                                                 #5 "Remove Crop", #11 "Are you certain you wish to remove this crop?" (col 1),
+///                                                 and "Harvest Crop" (row looked up by its English text)
 ///   custom/000/CmnDefRetainerCall_00010           #155 "Entrust or withdraw items.", #160 "Quit." (col 1)
 ///   Addon #98 "Retrieve from Retainer", #773 "Retrieve Quantity", #914 "Select amount to withdraw.", #6417 "Fertilize"
 ///   LogMessage #4012 "This crop has already been sufficiently fertilized."
@@ -52,6 +53,9 @@ public static class GameTexts
         Set("Remove menu", Custom(data, GardeningSheet, 5), t => configuration.RemoveMenuLabel = t);
         Set("Remove question", Custom(data, GardeningSheet, 11), t => configuration.RemoveConfirmText = t);
 
+        // Its row is not known yet, so it is looked up by its English text and read from the same row
+        Set("Harvest menu", CustomByEnglish(data, GardeningSheet, "Harvest Crop"), t => configuration.HarvestMenuLabel = t);
+
         Set("Retainer items menu", Custom(data, RetainerSheet, 155), t => configuration.RetainerItemsMenuLabel = t);
         Set("Retainer quit", Custom(data, RetainerSheet, 160), t => configuration.RetainerQuitLabel = t);
 
@@ -74,6 +78,26 @@ public static class GameTexts
     }
 
     private static string? Custom(IDataManager data, string sheet, uint row) => Raw(data, sheet, row, 1);
+
+    /// <summary>The client-language text of the row whose English text (column 1) is <paramref name="english"/>.</summary>
+    private static string? CustomByEnglish(IDataManager data, string sheet, string english)
+    {
+        try
+        {
+            var englishRows = data.Excel.GetSheet<RawRow>(Lumina.Data.Language.English, sheet);
+            foreach (var row in englishRows)
+            {
+                if (string.Equals(row.ReadStringColumn(1).ExtractText().Trim(), english, StringComparison.OrdinalIgnoreCase))
+                    return Custom(data, sheet, row.RowId);
+            }
+        }
+        catch (Exception)
+        {
+            // Falls through to the English default
+        }
+
+        return null;
+    }
 
     private static string? Raw(IDataManager data, string sheet, uint row, int column)
     {

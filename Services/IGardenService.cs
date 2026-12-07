@@ -36,6 +36,10 @@ public interface IGardenService
     /// <returns>Result message to show in the UI.</returns>
     string Fertilize(GardenPatchModel patch);
 
+    /// <summary>Harvests every ready plant of one patch, walking there if needed.</summary>
+    /// <returns>Result message to show in the UI.</returns>
+    string Harvest(GardenPatchModel patch);
+
     /// <summary>Tends every growing plant of several patches, one after the other.</summary>
     /// <returns>Result message to show in the UI.</returns>
     string TendAllPatches(IReadOnlyList<GardenPatchModel> patches);
